@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYSTEM ALERT</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #050505;
+      color: #ff1e1e;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow: hidden;
+    }
+
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: #0b0b0b;
+      z-index: 20;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #start-btn {
+      padding: 16px 28px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #050505;
+      background: #ff2a2a;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #prank-screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .active #prank-screen {
+      display: flex;
+      animation: strobe 0.14s infinite alternate, shake 0.12s infinite;
+    }
+
+    h1 {
+      font-size: clamp(28px, 8vw, 64px);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 0 18px rgba(255, 0, 0, 0.9);
+    }
+
+    p {
+      margin-top: 14px;
+      font-size: clamp(16px, 4vw, 24px);
+      color: #ffffff;
+    }
+
+    #exit-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      cursor: pointer;
+      z-index: 30;
+    }
+
+    @keyframes strobe {
+      0%   { background: #140000; color: #ff2a2a; }
+      50%  { background: #ffffff; color: #000000; }
+      100% { background: #ff0000; color: #ffffff; }
+    }
+
+    @keyframes shake {
+      0%   { transform: translate(0, 0) rotate(0deg); }
+      25%  { transform: translate(-8px, 5px) rotate(-1deg); }
+      50%  { transform: translate(8px, -6px) rotate(1deg); }
+      75%  { transform: translate(-6px, -4px) rotate(-0.6deg); }
+      100% { transform: translate(6px, 4px) rotate(0.6deg); }
+    }
+  </style>
+</head>
+<body>
+  <div id="start-screen">
+    <h2>Проверка безопасности</h2>
+    <button id="start-btn" type="button">Запустить проверку</button>
+  </div>
+
+  <div id="prank-screen">
+    <h1>ВЫ БЫЛИ ВЗЛОМАНЫ</h1>
+    <p>Обнаружена подозрительная активность устройства</p>
+    <button id="exit-btn" type="button">Остановить</button>
+  </div>
+
+  <audio id="alarm-audio" src="audio.mp3" loop preload="auto"></audio>
+
+  <script>
+    const startScreen = document.getElementById('start-screen');
+    const startBtn = document.getElementById('start-btn');
+    const exitBtn = document.getElementById('exit-btn');
+    const audio = document.getElementById('alarm-audio');
+    let vibTimer = null;
+
+    async function goFullscreen() {
+      const el = document.documentElement;
+      try {
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      } catch (_) {}
+    }
+
+    function startVibration() {
+      if (!('vibrate' in navigator)) return;
+      navigator.vibrate([300, 100, 300, 100, 500]);
+      vibTimer = setInterval(() => {
+        navigator.vibrate([300, 100, 300, 100, 500]);
+      }, 1300);
+    }
+
+    function stopPrank() {
+      document.body.classList.remove('active');
+      startScreen.style.display = 'flex';
+      audio.pause();
+      audio.currentTime = 0;
+      if (vibTimer) {
+        clearInterval(vibTimer);
+        vibTimer = null;
+      }
+      if ('vibrate' in navigator) navigator.vibrate(0);
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    startBtn.addEventListener('click', async () => {
+      startScreen.style.display = 'none';
+      document.body.classList.add('active');
+
+      await goFullscreen();
+
+      audio.volume = 1.0;
+      try {
+        await audio.play();
+      } catch (_) {}
+
+      startVibration();
+    });
+
+    exitBtn.addEventListener('click', stopPrank);
+  </script>
+</body>
+</html>
